@@ -23,9 +23,10 @@
   #reportStem{width:1px;height:9px;background:var(--civic);margin:0 auto;opacity:.7}
 
   #controls{position:fixed;inset:0;z-index:9;pointer-events:none}
-  #stick{position:absolute;left:calc(env(safe-area-inset-left) + 22px);bottom:calc(env(safe-area-inset-bottom) + 26px);
-    width:118px;height:118px;border-radius:50%;background:rgba(255,255,255,.30);border:1.5px solid rgba(255,255,255,.65);
-    pointer-events:auto;touch-action:none}
+  #stickZone{position:absolute;left:0;top:0;width:58%;height:100%;pointer-events:auto;touch-action:none}
+  #stick{position:fixed;left:0;top:0;width:118px;height:118px;margin:-59px 0 0 -59px;border-radius:50%;
+    background:rgba(255,255,255,.30);border:1.5px solid rgba(255,255,255,.65);pointer-events:none;display:none}
+  #stick.on{display:block}
   #knob{position:absolute;left:50%;top:50%;margin:-25px 0 0 -25px;width:50px;height:50px;border-radius:50%;
     background:rgba(255,255,255,.86);border:1.5px solid rgba(46,91,69,.5);box-shadow:0 2px 6px rgba(0,0,0,.2)}
   #flapBtn{position:absolute;right:calc(env(safe-area-inset-right) + 24px);bottom:calc(env(safe-area-inset-bottom) + 30px);
@@ -38,7 +39,6 @@
     background:rgba(255,255,255,.80);border:1.5px solid rgba(46,91,69,.5);display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.18)}
   #cooBtn:active{transform:scale(.92);background:#fff}
   #cooBtn svg{width:26px;height:26px}
-  @media (pointer:fine){ #stick{opacity:.35} }
 
   #title{position:fixed;inset:0;z-index:30;display:grid;place-items:center;
     background:linear-gradient(170deg,#8FC0E4 0%,#CFE2EF 52%,#B7B0A0 52.4%,#8E877A 100%)}
@@ -71,6 +71,7 @@
 <div id="hud"><div id="hungerBar"><div id="hungerFill"></div></div></div>
 <div id="report"><button id="reportBtn">신고하기</button><div id="reportStem"></div></div>
 <div id="controls">
+  <div id="stickZone"></div>
   <div id="stick"><div id="knob"></div></div>
   <div id="cooBtn">
     <svg viewBox="0 0 30 24">
@@ -2241,47 +2242,56 @@ function bindInput() {
     if (e.code === 'Backquote') toggleDev();
     if (e.code === 'KeyC') coo();
   });
-  addEventListener('blur', () => { bird.flapHeld = false; for (const k in keys) keys[k] = false; input.x = 0; input.y = 0; });
+  addEventListener('blur', () => { bird.flapHeld = false; for (const k in keys) keys[k] = false; input.x = 0; input.y = 0; stickActive = false; document.getElementById('stick').classList.remove('on'); });
   addEventListener('keyup', e => {
     keys[e.code] = false;
     if (e.code === 'Space') bird.flapHeld = false;
   });
 
+  // 왼쪽 화면 어디를 눌러도 그 자리에 스틱이 생김
+  const zone = document.getElementById('stickZone');
   const stick = document.getElementById('stick');
   const knob = document.getElementById('knob');
-  function stickStart(e) {
-    const t = e.changedTouches ? e.changedTouches[0] : e;
-    stickActive = true; stickId = t.identifier ?? -1;
-    const r = stick.getBoundingClientRect();
-    stickOrigin = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-    stickMove(e);
+  function stickStart(x, y, id) {
+    stickActive = true; stickId = id; stickOrigin = { x, y };
+    stick.style.left = x + 'px'; stick.style.top = y + 'px';
+    knob.style.transform = 'translate(0,0)';
+    stick.classList.add('on');
+    input.x = 0; input.y = 0;
   }
-  function stickMove(e) {
-    if (!stickActive) return;
-    const list = e.changedTouches ? Array.from(e.changedTouches) : [e];
-    const t = list.find(t => (t.identifier ?? -1) === stickId);
-    if (!t) return;
-    let dx = t.clientX - stickOrigin.x, dy = t.clientY - stickOrigin.y;
+  function stickMoveXY(x, y) {
+    let dx = x - stickOrigin.x, dy = y - stickOrigin.y;
     const R = 52, d = Math.hypot(dx, dy);
     if (d > R) { dx *= R / d; dy *= R / d; }
     knob.style.transform = `translate(${dx}px,${dy}px)`;
     input.x = dx / R; input.y = dy / R;
   }
-  function stickEnd(e) {
-    if (e && e.changedTouches) {
-      const hit = Array.from(e.changedTouches).some(t => t.identifier === stickId);
-      if (!hit) return;
-    }
-    stickActive = false; input.x = 0; input.y = 0;
-    knob.style.transform = 'translate(0,0)';
+  function stickEnd() {
+    stickActive = false; stickId = -1; input.x = 0; input.y = 0;
+    stick.classList.remove('on');
   }
-  stick.addEventListener('touchstart', e => { e.preventDefault(); stickStart(e); }, { passive: false });
-  addEventListener('touchmove', e => { if (stickActive) { e.preventDefault(); stickMove(e); } }, { passive: false });
-  addEventListener('touchend', stickEnd);
-  addEventListener('touchcancel', stickEnd);
-  stick.addEventListener('mousedown', stickStart);
-  addEventListener('mousemove', e => { if (stickActive) stickMove(e); });
-  addEventListener('mouseup', () => stickEnd(null));
+  zone.addEventListener('touchstart', e => {
+    if (stickActive) return;
+    e.preventDefault();
+    const t = e.changedTouches[0];
+    stickStart(t.clientX, t.clientY, t.identifier);
+  }, { passive: false });
+  addEventListener('touchmove', e => {
+    if (!stickActive) return;
+    const t = Array.from(e.changedTouches).find(t => t.identifier === stickId);
+    if (!t) return;
+    e.preventDefault();
+    stickMoveXY(t.clientX, t.clientY);
+  }, { passive: false });
+  const stickTouchEnd = e => {
+    if (!stickActive) return;
+    if (Array.from(e.changedTouches).some(t => t.identifier === stickId)) stickEnd();
+  };
+  addEventListener('touchend', stickTouchEnd);
+  addEventListener('touchcancel', stickTouchEnd);
+  zone.addEventListener('mousedown', e => { e.preventDefault(); stickStart(e.clientX, e.clientY, -1); });
+  addEventListener('mousemove', e => { if (stickActive && stickId === -1) stickMoveXY(e.clientX, e.clientY); });
+  addEventListener('mouseup', () => { if (stickActive && stickId === -1) stickEnd(); });
 
   const fb = document.getElementById('flapBtn');
   fb.addEventListener('touchstart', e => {
@@ -2336,7 +2346,7 @@ function doFlap() {
    효과음 — 파일 없이 합성
    ============================================================ */
 const SFX = (() => {
-  let ctx = null, noiseBuf = null, lastCar = -9, lastFlap = -9;
+  let ctx = null, noiseBuf = null, out = null, lastCar = -9, lastFlap = -9;
   function ensure() {
     if (!ctx) {
       ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -2344,6 +2354,12 @@ const SFX = (() => {
       noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
       const d = noiseBuf.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      // 전체 출력 버스: 크게 틀어도 안 찢어지게 컴프레서를 거침
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -12; comp.knee.value = 14; comp.ratio.value = 5;
+      comp.attack.value = 0.004; comp.release.value = 0.14;
+      comp.connect(ctx.destination);
+      out = ctx.createGain(); out.gain.value = 1.0; out.connect(comp);
     }
     if (ctx.state === 'suspended') ctx.resume();
     return ctx;
@@ -2355,7 +2371,7 @@ const SFX = (() => {
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    src.connect(fl); fl.connect(g); g.connect(ctx.destination);
+    src.connect(fl); fl.connect(g); g.connect(out);
     src.start(t0); src.stop(t0 + dur + 0.02);
   }
   function tone(t0, dur, type, f0, f1, peak, attack) {
@@ -2364,56 +2380,56 @@ const SFX = (() => {
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    o.connect(g); g.connect(ctx.destination);
+    o.connect(g); g.connect(out);
     o.start(t0); o.stop(t0 + dur + 0.02);
   }
   return {
     init() { try { ensure(); } catch (e) {} },
     flap() {  // 푸드득
       try { const c = ensure(), t0 = c.currentTime; if (t0 - lastFlap < 0.08) return; lastFlap = t0;
-        burst(t0, 0.26, 'bandpass', 620, 220, 0.55, 0.26, 0.07);
-        burst(t0 + 0.14, 0.22, 'bandpass', 520, 200, 0.55, 0.20, 0.06);
-        tone(t0 + 0.02, 0.14, 'sine', 105, 55, 0.13, 0.03);
+        burst(t0, 0.26, 'bandpass', 620, 220, 0.55, 0.62, 0.07);
+        burst(t0 + 0.14, 0.22, 'bandpass', 520, 200, 0.55, 0.48, 0.06);
+        tone(t0 + 0.02, 0.14, 'sine', 105, 55, 0.30, 0.03);
       } catch (e) {}
     },
     flutter() {  // 미끄러져 퍼덕
       try { const c = ensure(), t0 = c.currentTime;
-        for (let i = 0; i < 5; i++) burst(t0 + i * 0.09, 0.14, 'bandpass', 700, 260, 0.6, 0.20, 0.03);
+        for (let i = 0; i < 5; i++) burst(t0 + i * 0.09, 0.14, 'bandpass', 700, 260, 0.6, 0.48, 0.03);
       } catch (e) {}
     },
     land() {  // 착지 툭
       try { const c = ensure(), t0 = c.currentTime;
-        tone(t0, 0.09, 'sine', 120, 55, 0.35, 0.008);
-        burst(t0, 0.05, 'lowpass', 900, 300, 0.7, 0.18, 0.005);
+        tone(t0, 0.09, 'sine', 120, 55, 0.8, 0.008);
+        burst(t0, 0.05, 'lowpass', 900, 300, 0.7, 0.42, 0.005);
       } catch (e) {}
     },
     peck() {  // 톡
       try { const c = ensure(), t0 = c.currentTime;
-        burst(t0, 0.022, 'highpass', 2600, 2600, 0.7, 0.28, 0.003);
-        tone(t0, 0.03, 'sine', 900, 400, 0.10, 0.003);
+        burst(t0, 0.022, 'highpass', 2600, 2600, 0.7, 0.6, 0.003);
+        tone(t0, 0.03, 'sine', 900, 400, 0.25, 0.003);
       } catch (e) {}
     },
     thud() {  // 유리에 박음
       try { const c = ensure(), t0 = c.currentTime;
-        tone(t0, 0.18, 'sine', 95, 40, 0.55, 0.008);
-        burst(t0, 0.08, 'lowpass', 1200, 200, 0.6, 0.35, 0.004);
-        tone(t0 + 0.01, 0.35, 'sine', 2400, 2300, 0.08, 0.004);
+        tone(t0, 0.18, 'sine', 95, 40, 1.1, 0.008);
+        burst(t0, 0.08, 'lowpass', 1200, 200, 0.6, 0.7, 0.004);
+        tone(t0 + 0.01, 0.35, 'sine', 2400, 2300, 0.18, 0.004);
       } catch (e) {}
     },
     beep() {  // 신고 접수
       try { const c = ensure(), t0 = c.currentTime;
-        tone(t0, 0.06, 'square', 1320, 1320, 0.05, 0.004);
-        tone(t0 + 0.09, 0.09, 'square', 1760, 1760, 0.05, 0.004);
+        tone(t0, 0.06, 'square', 1320, 1320, 0.13, 0.004);
+        tone(t0 + 0.09, 0.09, 'square', 1760, 1760, 0.13, 0.004);
       } catch (e) {}
     },
     car(k) {  // 차 지나감 (k: 0~1 가까움)
       try { const c = ensure(), t0 = c.currentTime; if (t0 - lastCar < 0.9) return; lastCar = t0;
-        burst(t0, 0.95, 'lowpass', 260 + k * 700, 200, 0.6, 0.12 + k * 0.32, 0.30);
+        burst(t0, 0.95, 'lowpass', 260 + k * 700, 200, 0.6, 0.28 + k * 0.6, 0.30);
       } catch (e) {}
     },
     fanfare() {  // 빰-빠-밤-빠아
       try { const c = ensure(), t0 = c.currentTime;
-        const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400; lp.Q.value = 0.7; lp.connect(c.destination);
+        const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400; lp.Q.value = 0.7; lp.connect(out);
         const note = (f, s, d, peak) => {
           [1, 1.005].forEach(det => {
             const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f * det;
@@ -2423,34 +2439,37 @@ const SFX = (() => {
             o.connect(g); g.connect(lp); o.start(t0 + s); o.stop(t0 + s + d + 0.05);
           });
         };
-        note(523.25, 0.00, 0.16, 0.09);
-        note(523.25, 0.18, 0.16, 0.09);
-        note(659.25, 0.36, 0.16, 0.09);
-        note(783.99, 0.54, 0.16, 0.09);
-        note(1046.5, 0.74, 0.95, 0.11);
-        note(783.99, 0.74, 0.95, 0.06);
-        note(523.25, 0.74, 0.95, 0.06);
+        note(523.25, 0.00, 0.16, 0.22);
+        note(523.25, 0.18, 0.16, 0.22);
+        note(659.25, 0.36, 0.16, 0.22);
+        note(783.99, 0.54, 0.16, 0.22);
+        note(1046.5, 0.74, 0.95, 0.26);
+        note(783.99, 0.74, 0.95, 0.14);
+        note(523.25, 0.74, 0.95, 0.14);
       } catch (e) {}
     },
     coo() {
       try { const c = ensure(), t0 = c.currentTime;
-        const master = c.createGain(); master.gain.setValueAtTime(0.0001, t0); master.connect(c.destination);
-        const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 760; lp.Q.value = 3.5; lp.connect(master);
+        const master = c.createGain(); master.gain.setValueAtTime(0.0001, t0); master.connect(out);
+        const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1500; lp.Q.value = 1.6; lp.connect(master);
         const o1 = c.createOscillator(); o1.type = 'triangle';
         const o2 = c.createOscillator(); o2.type = 'sine';
-        const g2 = c.createGain(); g2.gain.value = 0.30;
-        o1.connect(lp); o2.connect(g2); g2.connect(lp);
+        const o3 = c.createOscillator(); o3.type = 'sawtooth';
+        const g2 = c.createGain(); g2.gain.value = 0.6;
+        const g3 = c.createGain(); g3.gain.value = 0.18;
+        o1.connect(lp); o2.connect(g2); g2.connect(lp); o3.connect(g3); g3.connect(lp);
         const trem = c.createOscillator(); trem.type = 'sine'; trem.frequency.value = 26;
-        const tg = c.createGain(); tg.gain.value = 0.22; trem.connect(tg); tg.connect(master.gain);
+        const tg = c.createGain(); tg.gain.value = 0.55; trem.connect(tg); tg.connect(master.gain);
         [[0.00, 0.26, 330], [0.30, 0.20, 305], [0.55, 0.50, 285]].forEach(([s, d, f]) => {
           o1.frequency.setValueAtTime(f * 1.12, t0 + s); o1.frequency.exponentialRampToValueAtTime(f * 0.86, t0 + s + d);
           o2.frequency.setValueAtTime(f * 2.05, t0 + s); o2.frequency.exponentialRampToValueAtTime(f * 1.7, t0 + s + d);
+          o3.frequency.setValueAtTime(f * 3.02, t0 + s); o3.frequency.exponentialRampToValueAtTime(f * 2.55, t0 + s + d);
           master.gain.setValueAtTime(0.0001, t0 + s);
-          master.gain.exponentialRampToValueAtTime(0.55, t0 + s + 0.06);
+          master.gain.exponentialRampToValueAtTime(1.5, t0 + s + 0.06);
           master.gain.exponentialRampToValueAtTime(0.0001, t0 + s + d);
         });
-        o1.start(t0); o2.start(t0); trem.start(t0);
-        o1.stop(t0 + 1.2); o2.stop(t0 + 1.2); trem.stop(t0 + 1.2);
+        o1.start(t0); o2.start(t0); o3.start(t0); trem.start(t0);
+        o1.stop(t0 + 1.2); o2.stop(t0 + 1.2); o3.stop(t0 + 1.2); trem.stop(t0 + 1.2);
       } catch (e) {}
     }
   };
