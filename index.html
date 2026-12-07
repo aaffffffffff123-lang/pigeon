@@ -4,6 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>비둘기 게임</title>
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="icon" href="./favicon-32.png" type="image/png" sizes="32x32">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="비둘기 게임">
+<meta property="og:url" content="https://aaffffffffff123-lang.github.io/pigeon/">
+<meta property="og:image" content="https://aaffffffffff123-lang.github.io/pigeon/pigeon-preview.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="도시 광장의 비둘기 한 마리">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="비둘기 게임">
+<meta name="twitter:image" content="https://aaffffffffff123-lang.github.io/pigeon/pigeon-preview.jpg">
 <style>
   :root{--civic:#2E5B45;--civic-d:#1D3B2C;--stamp:#B03A2E;--ink:#1E2A24;--paper:#FFFFFF;--line:#C7CFC9}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -174,29 +188,21 @@ function noiseOverlay(ctx, w, h, amount, alpha) {
 function concreteTexture() {
   const S = 1024;
   const [c, ctx] = makeCanvas(S, S);
-  ctx.fillStyle = '#948a72';
-  ctx.fillRect(0, 0, S, S);
 
-  // 얼룩 (기름때, 물때)
-  for (let i = 0; i < 260; i++) {
-    const x = Math.random() * S, y = Math.random() * S;
-    const r = 10 + Math.random() * 120;
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    const dark = Math.random() < 0.7;
-    g.addColorStop(0, dark ? 'rgba(58,52,42,0.22)' : 'rgba(196,188,168,0.18)');
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  // Staggered pavers tile seamlessly across the plaza.
+  ctx.fillStyle = '#938e82';
+  ctx.fillRect(0, 0, S, S);
+  const width = S / 8, height = S / 16;
+  for (let row = 0; row < 16; row++) {
+    for (let col = 0; col < 8; col++) {
+      const v = Math.round(Math.random() * 8);
+      ctx.fillStyle = 'rgb(' + [173 + v, 167 + v, 153 + v].join(',') + ')';
+      const x = col * width + (row % 2) * width / 2;
+      ctx.fillRect(x + 1, row * height + 1, width - 2, height - 2);
+      if (x + width > S) ctx.fillRect(x - S + 1, row * height + 1, width - 2, height - 2);
+    }
   }
-  // 보도블록 줄눈
-  ctx.strokeStyle = 'rgba(120,113,99,0.45)';
-  ctx.lineWidth = 2;
-  const step = S / 12;
-  for (let i = 0; i <= 12; i++) {
-    ctx.beginPath(); ctx.moveTo(i * step, 0); ctx.lineTo(i * step, S); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(0, i * step); ctx.lineTo(S, i * step); ctx.stroke();
-  }
-  noiseOverlay(ctx, S, S, 26);
+  noiseOverlay(ctx, S, S, 12);
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.anisotropy = 8;
@@ -340,7 +346,7 @@ function buildWorld(scene, renderer) {
   scene.add(new THREE.Mesh(skyGeo, skyMat));
 
   /* ---------- 조명 ---------- */
-  const hemi = new THREE.HemisphereLight(0xBFDCF2, 0x6B6252, 0.34);
+  const hemi = new THREE.HemisphereLight(0xBFDCF2, 0x9D8D77, 0.50);
   scene.add(hemi);
 
   const sun = new THREE.DirectionalLight(PAL.sun, 1.25);
@@ -415,8 +421,19 @@ function buildWorld(scene, renderer) {
     color: 0x5E7686, roughness: 0.09, metalness: 0.88,
     envMap: env, envMapIntensity: 1.0
   });
+  const [paneCanvas, panePaint] = makeCanvas(128, 128);
+  const reflection = panePaint.createLinearGradient(0, 0, 32, 128);
+  reflection.addColorStop(0, '#a8bec9');
+  reflection.addColorStop(0.55, '#8798a1');
+  reflection.addColorStop(0.57, '#697a80');
+  reflection.addColorStop(1, '#535f63');
+  panePaint.fillStyle = reflection; panePaint.fillRect(0, 0, 128, 128);
+  panePaint.fillStyle = '#526067'; panePaint.fillRect(73, 0, 4, 128);
+  panePaint.fillRect(0, 30, 128, 3);
+  const paneMap = new THREE.CanvasTexture(paneCanvas);
+  paneMap.encoding = THREE.sRGBEncoding;
   const windowMat = new THREE.MeshStandardMaterial({
-    color: 0x4A5560, roughness: 0.35, metalness: 0.5, envMap: env, envMapIntensity: 0.55
+    map: paneMap, roughness: 0.36, metalness: 0.38, envMap: env, envMapIntensity: 0.5
   });
   const frameMat = new THREE.MeshStandardMaterial({ color: 0x55504A, roughness: 0.8 });
 
@@ -668,7 +685,18 @@ function buildWorld(scene, renderer) {
   }
 
   /* ---------- 벤치 ---------- */
-  const benchWood = new THREE.MeshStandardMaterial({ color: PAL.wood, roughness: 0.9 });
+  const [slatCanvas, slatPaint] = makeCanvas(512, 64);
+  slatPaint.fillStyle = '#7f6147'; slatPaint.fillRect(0, 0, 512, 64);
+  for (let i = 0; i < 46; i++) {
+    const y = Math.random() * 64, x = Math.random() * 565 - 80;
+    slatPaint.strokeStyle = i % 3 ? 'rgba(52,40,31,.20)' : 'rgba(210,176,132,.30)';
+    slatPaint.beginPath(); slatPaint.moveTo(x, y);
+    slatPaint.bezierCurveTo(x + 35, y + 2, x + 96, y - 1.5, x + 165, y);
+    slatPaint.stroke();
+  }
+  const slatMap = new THREE.CanvasTexture(slatCanvas);
+  slatMap.encoding = THREE.sRGBEncoding; slatMap.anisotropy = 4;
+  const benchWood = new THREE.MeshStandardMaterial({ map: slatMap, roughness: 0.85 });
   const benchIron = new THREE.MeshStandardMaterial({ color: PAL.darkMetal, roughness: 0.6, metalness: 0.5 });
   const benches = [];
   const benchSpec = [
@@ -700,7 +728,7 @@ function buildWorld(scene, renderer) {
     b.position.set(x, 0, z);
     b.rotation.y = rot;
     scene.add(b);
-    benches.push({ x, z, rot });
+    benches.push({ x, z, rot, group: b });
     W.perches.push({ pos: new THREE.Vector3(x - 0.34 * Math.sin(rot), 1.14, z - 0.34 * Math.cos(rot)), hard: 0.55, kind: 'bench', normal: new THREE.Vector3(Math.sin(rot), 0, Math.cos(rot)) });
     W.perches.push({ pos: new THREE.Vector3(x, 0.50, z), hard: 0.02, kind: 'benchseat', normal: new THREE.Vector3(Math.sin(rot), 0, Math.cos(rot)) });
   });
@@ -714,9 +742,10 @@ function buildWorld(scene, renderer) {
     tr.position.set(x, 1.7, z); tr.castShadow = true;
     scene.add(tr);
     for (let i = 0; i < 3; i++) {
-      const blob = new THREE.Mesh(new THREE.IcosahedronGeometry(1.3 + Math.random() * 0.6, 0), leafMat);
+      const blob = new THREE.Mesh(new THREE.IcosahedronGeometry(1.55 + Math.random() * 0.65, 1), leafMat);
       blob.position.set(x + (Math.random() - 0.5) * 1.4, 3.7 + i * 0.75, z + (Math.random() - 0.5) * 1.4);
-      blob.scale.y = 0.75;
+      blob.scale.set(1.14, 0.74, 1.03);
+      blob.rotation.y = i * 2.4 + x;
       blob.castShadow = true;
       scene.add(blob);
     }
@@ -1869,34 +1898,38 @@ function buildPerson(sitting, opts) {
 
   const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.40, 4, 10), top);
   torso.position.y = 0.32; torso.castShadow = true; upper.add(torso);
-  const sh = new THREE.Mesh(new THREE.CapsuleGeometry(0.155, 0.30, 4, 10), top);
-  sh.rotation.z = Math.PI / 2; sh.position.y = 0.52; sh.castShadow = true; upper.add(sh);
+  torso.scale.set(1.03, 0.93, 0.75);
+  const sh = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), top);
+  sh.scale.set(0.216, 0.094, 0.128); sh.position.y = 0.53; sh.castShadow = true; upper.add(sh);
   const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.09, 8), skin);
   neck.position.y = 0.68; upper.add(neck);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.115, 16, 12), skin);
-  head.scale.set(0.92, 1.12, 1.0); head.position.y = 0.80; head.castShadow = true; upper.add(head);
-  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.122, 14, 10, 0, 6.3, 0, 1.9),
-    new THREE.MeshStandardMaterial({ color: colors.hair, roughness: 0.95 }));
-  hair.scale.set(0.95, 1.15, 1.02); hair.position.y = 0.815; hair.castShadow = true; upper.add(hair);
+  const head = new THREE.Group();
+  head.position.y = 0.80;
+  upper.add(head);
+  const face = new THREE.Mesh(new THREE.SphereGeometry(0.115, 16, 12), skin);
+  face.scale.set(0.90, 1.13, 0.94); face.castShadow = true; head.add(face);
+  const hairMat = new THREE.MeshStandardMaterial({ color: colors.hair, roughness: 0.98 });
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 10, 0, Math.PI * 2, 0, 1.47), hairMat);
+  hair.position.set(0, 0.018, -0.006); hair.rotation.x = -0.34;
+  hair.scale.set(0.94, 1.05, 0.99); head.add(hair);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), skin);
+  nose.scale.set(0.023, 0.031, 0.026); nose.position.set(0, -0.006, 0.102); head.add(nose);
   if (opts.cap) {
-    const capMat = new THREE.MeshStandardMaterial({ color: 0x17233A, roughness: 0.85 });
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.128, 0.132, 0.075, 16), capMat);
-    cap.position.y = 0.905; cap.castShadow = true; upper.add(cap);
-    const brim = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.018, 0.11), capMat);
-    brim.position.set(0, 0.87, 0.13); upper.add(brim);
-    const band = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.03, 0.02),
-      new THREE.MeshStandardMaterial({ color: 0xD8C25A, roughness: 0.6 }));
-    band.position.set(0, 0.885, 0.118); upper.add(band);
+    const capMat = new THREE.MeshStandardMaterial({ color: opts.capColor || 0x17233A });
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.112, 0.128, 0.073, 16), capMat);
+    cap.position.y = 0.095; cap.castShadow = true; head.add(cap);
+    const brim = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.015, 0.113), capMat);
+    brim.position.set(0, 0.061, 0.104); head.add(brim);
   }
-  [-1, 1].forEach(s => {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 6),
-      new THREE.MeshStandardMaterial({ color: 0x22201E, roughness: 0.3 }));
-    eye.position.set(s * 0.042, 0.815, 0.098); upper.add(eye);
+  const eyeMaterial = new THREE.MeshStandardMaterial({ color: 0x302b28 });
+  [-1, 1].forEach(side => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 6), eyeMaterial);
+    eye.position.set(side * 0.042, 0.018, 0.098); head.add(eye);
   });
 
   const arms = [];
   [-1, 1].forEach(s => {
-    const arm = new THREE.Group(); arm.position.set(s * 0.20, 0.54, 0);
+    const arm = new THREE.Group(); arm.position.set(s * 0.185, 0.52, 0);
     const ua = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.24, 3, 8), top);
     ua.position.y = -0.16; ua.castShadow = true; arm.add(ua);
     const fore = new THREE.Group(); fore.position.y = -0.30;
@@ -1910,15 +1943,15 @@ function buildPerson(sitting, opts) {
   const legs = [];
   [-1, 1].forEach(s => {
     const leg = new THREE.Group(); leg.position.set(s * 0.085, hipY, 0);
-    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.072, sitting ? 0.30 : 0.34, 3, 8), bottom);
+    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.072, sitting ? 0.30 : 0.37, 3, 8), bottom);
     const shin = new THREE.Group();
     if (sitting) { thigh.rotation.x = -Math.PI / 2; thigh.position.set(0, 0, 0.20); shin.position.set(0, 0, 0.40); }
-    else { thigh.position.y = -0.19; shin.position.y = -0.40; }
+    else { thigh.position.y = -0.215; shin.position.y = -0.435; }
     thigh.castShadow = true; leg.add(thigh);
-    const shinMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.062, 0.34, 3, 8), bottom);
-    shinMesh.position.y = -0.19; shinMesh.castShadow = true; shin.add(shinMesh);
+    const shinMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.062, 0.38, 3, 8), bottom);
+    shinMesh.position.y = -0.22; shinMesh.castShadow = true; shin.add(shinMesh);
     const foot = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.07, 0.24), shoe);
-    foot.position.set(0, -0.40, 0.06); foot.castShadow = true; shin.add(foot);
+    foot.position.set(0, sitting ? -0.485 : -0.45, 0.06); foot.castShadow = true; shin.add(foot);
     leg.add(shin); g.add(leg); legs.push({ leg, shin });
   });
   return { group: g, upper, arms, legs, head, colors };
@@ -2199,7 +2232,7 @@ function init() {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.74;
+  renderer.toneMappingExposure = 0.86;
   document.getElementById('app').appendChild(renderer.domElement);
 
   scene = new THREE.Scene();
@@ -2207,6 +2240,7 @@ function init() {
 
   W = buildWorld(scene, renderer);
   spawnPeople();
+  parkScenes = createParkScenes();
   spawnNests();
   spawnFlock();
   bird = new Pigeon(scene);
@@ -2317,7 +2351,12 @@ function bindInput() {
 
   document.getElementById('reportBtn').addEventListener('click', e => {
     e.preventDefault();
-    if (reportTarget && alive && started) { reportPerson(reportTarget); SFX.beep(); }
+    if (!reportTarget || !alive || !started) return;
+    if (reportTarget.report) reportTarget.report();
+    else reportPerson(reportTarget);
+    reportTarget = null;
+    document.getElementById('report').classList.remove('show');
+    SFX.beep();
   });
   document.getElementById('startBtn').addEventListener('click', () => {
     document.getElementById('title').style.display = 'none';
@@ -2414,6 +2453,21 @@ const SFX = (() => {
         tone(t0, 0.18, 'sine', 95, 40, 1.1, 0.008);
         burst(t0, 0.08, 'lowpass', 1200, 200, 0.6, 0.7, 0.004);
         tone(t0 + 0.01, 0.35, 'sine', 2400, 2300, 0.18, 0.004);
+      } catch (e) {}
+    },
+    parkSound(kind, volume) {
+      if (volume <= 0) return;
+      try {
+        const t = ensure().currentTime;
+        if (kind === 'drill') {
+          burst(t, 0.29, 'bandpass', 1900, 850, 1.6, volume * 0.30, 0.022);
+          tone(t, 0.27, 'sawtooth', 172, 128, volume * 0.10, 0.025);
+        } else if (kind === 'metal') {
+          tone(t, 0.10, 'triangle', 1850, 1140, volume * 0.22, 0.002);
+        } else {
+          burst(t, 0.035, 'bandpass', 1450, 650, 1.8, volume * 0.38, 0.002);
+          tone(t, 0.055, 'triangle', 430, 270, volume * 0.26, 0.003);
+        }
       } catch (e) {}
     },
     beep() {  // 신고 접수
@@ -2885,13 +2939,14 @@ function tryLand() {
     const dy = bird.pos.y - pc.pos.y;
     if (dy < -0.05 || dy > 0.6) continue;
     const dxz = Math.hypot(bird.pos.x - pc.pos.x, bird.pos.z - pc.pos.z);
-    if (dxz < 0.55) {
-      if (Math.random() < bird.perchChance(pc.hard)) {
+    if (dxz < (pc.kind === 'divider' ? 0.28 : 0.55)) {
+      if (pc.kind === 'divider' || Math.random() < bird.perchChance(pc.hard)) {
         bird.mode = 'perch';
         bird.pos.copy(pc.pos).add(new THREE.Vector3(0, 0.115, 0));
         bird.vel.set(0, 0, 0); bird.perch = pc; bird.pitch = 0; bird.roll = 0;
         if (pc.normal) bird.yaw = Math.atan2(pc.normal.x, pc.normal.z);
-        SFX.land();
+        if (pc.kind === 'divider') SFX.parkSound('metal', 1);
+        else SFX.land();
       } else {
         bird.slipT = 0.7; bird.landCooldown = 0.7; SFX.flutter();
         const n = pc.normal || new THREE.Vector3(0, 0, 1);
@@ -2990,28 +3045,30 @@ function updateCamera(dt) {
 }
 
 /* ---------- 신고 버튼 ---------- */
+let parkScenes = [];
 let reportTarget = null;
 function updateReportUI() {
   const el = document.getElementById('report');
   if (!alive || !started) { el.classList.remove('show'); return; }
-  let best = null, bd = 1e9;
-  people.forEach(p => {
-    if (!p.alive || !p.feeder || p.reported) return;
-    const d = bird.pos.distanceToSquared(p.group.position);
-    if (d < bd) { bd = d; best = p; }
-  });
-  if (!best || bd > 12.5) { el.classList.remove('show'); reportTarget = null; return; }
-  reportTarget = best;
-  const headY = best.sit ? 1.45 : 1.85;
+  reportTarget = null;
+  let nearest = 12.5, sx = 0, sy = 0;
   camera.updateMatrixWorld();
-  const pv = best.group.position.clone().add(new THREE.Vector3(0, headY + 0.12, 0)); pv.project(camera);
-  if (pv.z > 1) { el.classList.remove('show'); return; }
-  const sx = (pv.x * 0.5 + 0.5) * innerWidth;
-  let sy = (-pv.y * 0.5 + 0.5) * innerHeight;
-  // 좌우로 시야를 벗어났으면 없음
-  if (sx < 10 || sx > innerWidth - 10 || sy > innerHeight + 10) { el.classList.remove('show'); return; }
-  // 너무 가까워서 머리가 화면 위로 나갔을 때만 끌어내림
-  if (sy < 26) sy = 26;
+  function consider(target, anchor, height) {
+    const d = bird.pos.distanceToSquared(anchor);
+    if (d > nearest) return;
+    const pv = new THREE.Vector3(anchor.x, anchor.y + height, anchor.z).project(camera);
+    if (pv.z < -1 || pv.z > 1 || Math.abs(pv.x) > 1 || pv.y < -1) return;
+    nearest = d; reportTarget = target;
+    sx = Math.max(32, Math.min(innerWidth - 32, (pv.x * 0.5 + 0.5) * innerWidth));
+    sy = Math.max(34, (0.5 - pv.y * 0.5) * innerHeight);
+  }
+  people.forEach(p => {
+    if (p.alive && p.feeder && !p.reported) consider(p, p.group.position, p.sit ? 1.57 : 1.97);
+  });
+  parkScenes.forEach(event => {
+    if (!event.reported) event.anchors.forEach(a => consider(event, a, event.labelHeight));
+  });
+  if (!reportTarget) { el.classList.remove('show'); return; }
   el.style.left = sx + 'px'; el.style.top = sy + 'px';
   el.classList.add('show');
 }
@@ -3037,6 +3094,7 @@ function animate() {
     resolvePeck();
     updatePeople(dt);
     updatePolice(dt);
+    parkScenes.forEach(event => event.update(dt));
     updateCars(dt);
     updateFlock(dt);
     const rate = bird.mode === 'fly' ? (bird.flapT > 0 ? HUNGER_DRAIN.flap : HUNGER_DRAIN.glide)
@@ -3090,5 +3148,6 @@ function toggleDev() {
 
 addEventListener('load', init);
 </script>
+<script src="./park-scenes.js"></script>
 </body>
 </html>
