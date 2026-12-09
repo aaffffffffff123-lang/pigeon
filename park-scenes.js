@@ -235,15 +235,24 @@ function createParkScenes() {
     draw(variant,14); return draw;
   }
   function makeChair(parent,x,z,yaw) {
-    const chair=group(parent,x,0,z);
-    chair.rotation.y=yaw;
-    box(chair,wood,0,0.442,0,0.46,0.065,0.46);
+    const g=group(parent,x,0.44,z);
+    g.rotation.order='YXZ'; g.rotation.y=yaw;
+    const seat=group(g,0,0,-0.105);
+    box(seat,wood,0,0,0.115,0.46,0.06,0.44);
+    const feet=group(g,0,-0.02,-0.02);
+    const openAngle=-Math.atan2(0.19,0.42);
+    const length=(0.42-0.021*Math.abs(Math.sin(openAngle)))/Math.cos(openAngle);
     for(const side of [-1,1]){
-      box(chair,frame,side*0.174,0.21,0.17,0.042,0.42,0.048);
-      box(chair,frame,side*0.174,0.41,-0.17,0.042,0.82,0.048);
+      box(g,frame,side*0.174,-0.02,-0.10,0.045,0.035,0.17);
+      box(feet,frame,side*0.174,-length/2,0,0.042,length,0.042);
+      box(g,frame,side*0.174,-0.03,-0.18,0.042,0.82,0.055);
     }
-    box(chair,wood,0,0.745,-0.18,0.46,0.16,0.055);
-    return chair;
+    box(g,wood,0,0.305,-0.18,0.46,0.16,0.055);
+    feet.rotation.x=openAngle;
+    return {kind:'chair',g,yaw,fold(k){
+      seat.rotation.x=-Math.PI/2*k;
+      feet.rotation.x=openAngle*(1-k);
+    }};
   }
   function makeNotice(parent) {
     const post=group(parent,0,0,-1.52);
@@ -282,23 +291,28 @@ function createParkScenes() {
     for (let tableIndex=0;tableIndex<2;tableIndex++) {
       const x=(tableIndex-0.5)*2.02;
       anchors.push(v(origin.x+x,0.76,origin.z));
-      const g=group(base,x,0,0);
-      box(g,wood,0,0.72,0,1.04,0.07,1.02);
-      const legs=group(g,0,0.69,0);
-      for (const side of [-1,1]) {
-        for (const end of [-1,1]) {
-          const leg = box(legs,frame,side*0.37,-0.34,end*0.32,0.046,0.69,0.046);
-          leg.rotation.x = -end*0.11;
-        }
-        box(legs,frame,side*0.37,-0.49,0,0.037,0.037,0.68);
-      }
-      const board=group(g,0,0.76,0);
+      const g=group(base,x,0.72,0);
+      box(g,wood,0,0,0,1.04,0.07,1.02);
+      const hinges=[-1,1].map(end=>{
+        // The two U-frames nest at different heights under the tabletop.
+        const hinge=group(g,0,end<0?-0.115:-0.064,end*0.34);
+        const length=(g.position.y+hinge.position.y-0.021*Math.sin(0.10))/Math.cos(0.10);
+        const width=end<0?0.354:0.41;
+        for(const side of [-1,1])
+          box(hinge,frame,side*width,-length/2,0,0.042,length,0.042);
+        box(hinge,frame,0,-length+0.14,0,width*2,0.037,0.037);
+        hinge.rotation.x=-end*0.10;
+        return hinge;
+      });
+      const board=group(g,0,0.04,0);
       const draw=janggiBoard(board,tableIndex);
       const bounds=new THREE.Box3(v(origin.x+x-0.52,0.685,origin.z-0.51),v(origin.x+x+0.52,0.81,origin.z+0.51));
       W.platforms.push(bounds);
-      tables.push({g,legs,board,draw,bounds,turn:tableIndex,clock:tableIndex*1.3,remaining:14});
+      tables.push({kind:'table',g,draw,bounds,fold(k){
+        hinges.forEach((hinge,i)=>hinge.rotation.x=(i?1:-1)*mix(-0.10,Math.PI/2,k));
+      },turn:tableIndex,clock:tableIndex*1.3,remaining:14});
       for(const side of [-1,1]){
-        const z=side*0.72,yaw=side<0?0:Math.PI;
+        const z=side*0.76,yaw=side<0?0:Math.PI;
         chairs.push(makeChair(base,x,z,yaw));
         const p=actor(base,{top:tops[players.length],hair:[0xaaaa9c,0x69635b,0x807c72,0xb1aca0][players.length]},x,z,yaw);
         sitPose(p,1); p.head.rotation.x=0.25;
@@ -307,15 +321,112 @@ function createParkScenes() {
     }
     const watcher=actor(base,{top:0x63574b,hair:0x938f84},-2.10,0.32,Math.PI*0.52);
     const cart=group(base,0,0,0);
-    box(cart,frame,0,0.22,0,1.12,0.09,1.08);
-    for(const x of [-0.44,0.44]){
-      for(const z of [-0.4,0.4]) mesh(cart,unitBall,rubber,x,0.105,z,0.07,0.105,0.105);
-      box(cart,frame,x,0.57,-0.49,0.046,0.70,0.046);
+    const deckTop=0.265, cartStop=v(4.15,0,-0.05), exitZ=-6.3;
+    box(cart,frame,0,0.22,0,1.16,0.09,2.16);
+    for(const x of [-0.46,0.46]){
+      for(const z of [-0.90,0.90]) mesh(cart,unitBall,rubber,x,0.105,z,0.07,0.105,0.105);
+      box(cart,frame,x,0.58,-1.055,0.046,0.72,0.046);
     }
-    box(cart,frame,0,0.9,-0.49,0.91,0.05,0.05); cart.visible=false;
-    let staff,phase='play',t=0,handled=0,seatProgress=0;
-    const cartStop = v(2.09,0,-0.05);
-    const exitZ = -6.3;
+    box(cart,frame,0,0.94,-1.055,0.96,0.05,0.05); cart.visible=false;
+    const handleOffset=1.41;
+    const stacks={chair:{x:-0.325,z:0.57,top:deckTop}, table:{x:0,z:-0.49,top:deckTop}};
+    const loads=[chairs[2],chairs[3],chairs[0],chairs[1],tables[1],tables[0]];
+    const aisleX=cartStop.x-2.18;
+    let staff,phase='play',t=0,handled=0,item,stack,aisleZ,pickX;
+    let stops=[],startY,slot,atHeight,carryY;
+    const box3=new THREE.Box3(), partBox=new THREE.Box3(), inverse=new THREE.Matrix4(), matrix=new THREE.Matrix4();
+    const grips=[v(0,0,0),v(0,0,0)], down=v(0,-1,0), aim=v(0,0,0), elbow=v(0,0,0), axis=v(0,0,0);
+    function change(next){phase=next;t=0;}
+    function follow(stops,dt){
+      const point=stops[0];
+      if(!move(staff,point[0],point[1],1.55,dt))return false;
+      staff.group.position.set(point[0],0,point[1]);
+      stops.shift();return !stops.length;
+    }
+    function resetPose(){
+      staff.upper.position.y=0.92;staff.upper.rotation.x=0;
+      staff.legs.forEach(({leg})=>leg.position.y=0.92);
+      staff.arms.forEach(({arm,fore})=>{arm.rotation.set(0,0,0);fore.rotation.set(0,0,0);});
+      animIdle(staff);
+    }
+    // Solve the two arm joints against contact points in world space.
+    function reach(grip,weight,walking){
+      const height=(grip[0].y+grip[1].y)/2;
+      const drop=THREE.MathUtils.clamp(1.11-height,0,0.69)*weight;
+      staff.upper.position.y=0.92-drop;
+      staff.upper.rotation.x=(0.12+0.33*drop)*weight;
+      const bend=Math.acos(1-drop/0.88);
+      const stride=walking?Math.sin(staff.phase*5.2)*0.42:0;
+      staff.legs.forEach(({leg,shin},i)=>{
+        const step=i?-stride:stride;
+        leg.position.y=0.92-drop;leg.rotation.x=-bend+step;
+        shin.rotation.x=2*bend+Math.max(0,-step)*0.55;
+      });
+      staff.arms.forEach(({arm,fore},i)=>{
+        const target=staff.upper.worldToLocal(aim.copy(grip[i])).sub(arm.position);
+        const d=THREE.MathUtils.clamp(target.length(),0.025,0.5799);
+        axis.copy(target).normalize();
+        const along=(0.30**2-0.28**2+d*d)/(2*d);
+        elbow.set(i?0.7:-0.7,-1,-0.45);
+        elbow.addScaledVector(axis,-elbow.dot(axis)).normalize()
+          .multiplyScalar(Math.sqrt(Math.max(0,0.30**2-along**2))).addScaledVector(axis,along);
+        arm.quaternion.setFromUnitVectors(down,elbow.normalize());
+        target.copy(axis).multiplyScalar(d).addScaledVector(elbow,-0.30);
+        target.applyQuaternion(inverseArm.copy(arm.quaternion).invert()).normalize();
+        fore.quaternion.setFromUnitVectors(down,target);
+        if(weight<1){
+          arm.quaternion.slerp(identity,1-weight);fore.quaternion.slerp(identity,1-weight);
+        }
+      });
+    }
+    const identity=new THREE.Quaternion(), inverseArm=new THREE.Quaternion();
+    function holdItem(weight=1,walking=false){
+      // Left and right hands meet the near edge, including while the chair tilts.
+      if(item.kind==='table'){
+        grips.forEach((p,i)=>item.g.localToWorld(p.set(-0.51,0,(i?-1:1)*0.185)));
+      }else{
+        const near=item.yaw===0?-0.174:0.174;
+        grips.forEach((p,i)=>{
+          const high=item.yaw===0?i===1:i===0;
+          item.g.localToWorld(p.set(near,high?0.295:0.075,-0.18));
+        });
+      }
+      reach(grips,weight,walking);
+    }
+    function holdCart(walking){
+      grips.forEach((p,i)=>cart.localToWorld(p.set(i?0.185:-0.185,0.94,-1.055)));
+      reach(grips,1,walking);
+    }
+    // Empty chip instances and transparent labels have no load-bearing surface.
+    function packedBounds(){
+      item.g.updateWorldMatrix(true,true);
+      inverse.copy(base.matrixWorld).invert();box3.makeEmpty();
+      item.g.traverse(m=>{
+        if(!m.isMesh || m.isInstancedMesh || m.geometry.type==='PlaneGeometry')return;
+        if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();
+        matrix.multiplyMatrices(inverse,m.matrixWorld);
+        box3.union(partBox.copy(m.geometry.boundingBox).applyMatrix4(matrix));
+      });
+      return box3;
+    }
+    function nextLoad(){
+      item=loads[handled];
+      const chair=item.kind==='chair';
+      stack=stacks[item.kind];
+      aisleZ=chair?Math.sign(item.g.position.z)*2.35:2.35;
+      pickX=item.g.position.x-(chair?0.62:0.97);
+      // Leave clearance over the highest load until the worker starts lowering it.
+      carryY=Math.max(0.98,stack.top+0.27);
+      const gripZ=item.g.position.z-(chair?0.18*Math.cos(item.yaw):0);
+      stops=[[aisleX,staff.group.position.z],[aisleX,aisleZ],[pickX,aisleZ],[pickX,gripZ]];
+      change('approachLoad');
+    }
+    function carry(stops,dt){
+      const arrived=follow(stops,dt);
+      // Keep the load level and sidestep through the clear aisle.
+      staff.group.rotation.y=Math.PI/2;holdItem(1,!arrived);
+      return arrived;
+    }
     function play(dt) {
       tables.forEach((table,i)=>{
         table.clock+=dt;
@@ -352,8 +463,8 @@ function createParkScenes() {
       report(){
         if(event.reported)return;
         event.reported=true;phase='arrive';t=0;
-        staff=worker(base);staff.group.position.set(2.1,0,exitZ);
-        cart.visible=true;
+        staff=worker(base);staff.group.position.set(cartStop.x,0,exitZ);
+        cart.position.set(cartStop.x,0,exitZ+handleOffset);cart.visible=true;
       },
       update(dt){
         if(phase==='done')return;
@@ -361,9 +472,10 @@ function createParkScenes() {
         if(phase==='play'){play(dt);return;}
         if(phase==='arrive'){
           play(dt);
-          const arrived=move(staff,cartStop.x,cartStop.z-0.9,1.6,dt);
-          cart.position.set(staff.group.position.x,0,staff.group.position.z+0.88);
-          if(arrived){phase='post';t=0;}
+          const arrived=move(staff,cartStop.x,cartStop.z-handleOffset,1.6,dt);
+          cart.position.set(cartStop.x,0,staff.group.position.z+handleOffset);
+          staff.group.rotation.y=0;holdCart(!arrived);
+          if(arrived){cart.position.copy(cartStop);resetPose();phase='post';t=0;}
           return;
         }
         if(phase==='post'){
@@ -396,76 +508,98 @@ function createParkScenes() {
             const rise=progress(t,3.3,4.35);
             players.forEach((p,i)=>{
               sitPose(p,1-rise);
-              p.group.position.x=chairs[i].position.x+(i%2?1:-1)*0.32*rise;
+              p.group.position.x=chairs[i].g.position.x+(i%2?1:-1)*0.32*rise;
               p.arms[1].arm.rotation.x*=(1-rise);
             });
           }
-          if(t>=4.35){phase='collect';t=0;}
+          if(t>=4.35)nextLoad();
           return;
         }
         walkAway(dt);
-        if(phase==='collect'){
-          const table=tables[handled];
-          if(!move(staff,table.g.position.x,-0.66,1.6,dt))return;
-          staff.group.rotation.y=0;phase='load';t=0;return;
-        }
-        if(phase==='load'){
-          const table=tables[handled];
-          const lift=progress(t,0.10,0.82);
-          staff.upper.rotation.x=0.58*(1-progress(t,0.4,1.05));
-          staff.arms[0].arm.rotation.x=staff.arms[1].arm.rotation.x=-0.95*lift;
-          table.legs.scale.y=1-0.94*lift;
-          if(t>=0.45 && table.bounds){
-            const at=W.platforms.indexOf(table.bounds);if(at>=0)W.platforms.splice(at,1);
-            table.bounds=null;
-          }
-          table.g.position.y=0.24*lift;
-          if(t>=0.90){phase='haul';t=0;} return;
-        }
-        if(phase==='haul'){
-          const table=tables[handled];
-          const x=staff.group.position.x,z=staff.group.position.z;
-          const arrived=move(staff,cartStop.x,cartStop.z-0.66,1.5,dt);
-          table.g.position.x+=staff.group.position.x-x;table.g.position.z+=staff.group.position.z-z;
-          staff.group.rotation.y=0;
-          staff.arms.forEach(a=>a.arm.rotation.x=-1.0);
-          if(arrived){phase='stack';t=0;}
-          return;
-        }
-        if(phase==='stack'){
-          const table=tables[handled];
-          table.g.position.y=mix(0.24,-0.425+handled*0.145,progress(t,0,0.64));
-          if(t>=0.65){
-            cart.attach(table.g);handled++;animIdle(staff);t=0;
-            phase=handled<2?'collect':'chairs';
+        if(phase==='approachLoad'){
+          if(follow(stops,dt)){
+            staff.group.rotation.y=Math.PI/2;
+            startY=item.g.position.y;change('lift');
           }
           return;
         }
-        if(phase==='chairs'){
-          const chair=chairs[seatProgress], startX=anchors[Math.floor(seatProgress/2)].x-origin.x;
-          const z=seatProgress%2?0.72:-0.72;
-          if(!chair.userData.taken){
-            if(move(staff,startX-0.32,z-0.28,1.65,dt)){
-              chair.userData.taken=true;t=0;
+        if(phase==='lift'){
+          const lift=progress(t,0.38,1.08);
+          if(lift>0 && item.bounds){
+            const at=W.platforms.indexOf(item.bounds);
+            if(at>=0)W.platforms.splice(at,1);
+            item.bounds=null;
+          }
+          item.g.position.y=mix(startY,carryY,lift);
+          holdItem(progress(t,0,0.38));
+          if(t>=1.08){
+            staff.group.attach(item.g);
+            stops=[[pickX,aisleZ]];change('clearLoad');
+          }
+          return;
+        }
+        if(phase==='clearLoad'){
+          if(carry(stops,dt))change('fold');
+          return;
+        }
+        if(phase==='fold'){
+          item.fold(progress(t,0,0.72));
+          if(item.kind==='chair'){
+            // Temporarily use the plaza axes to tip the folded chair onto its back.
+            if(item.g.parent!==base)base.attach(item.g);
+            item.g.rotation.x=-Math.PI/2*progress(t,0.72,1.38);
+          }
+          holdItem();
+          if(t>=1.38){
+            base.attach(item.g);
+            const bounds=packedBounds();
+            const center=bounds.getCenter(aim);
+            slot=v(cart.position.x+stack.x+item.g.position.x-center.x,
+              stack.top+item.g.position.y-bounds.min.y,
+              cart.position.z+stack.z+item.g.position.z-center.z);
+            atHeight=slot.y+bounds.max.y-item.g.position.y;
+            const dockX=staff.group.position.x+slot.x-item.g.position.x;
+            const dockZ=staff.group.position.z+slot.z-item.g.position.z;
+            staff.group.attach(item.g);
+            // Approach the open long side. Slide above the stack before lowering.
+            stops=[[aisleX,aisleZ],[aisleX,dockZ],[dockX,dockZ]];
+            change('carry');
+          }
+          return;
+        }
+        if(phase==='carry'){
+          if(carry(stops,dt)){
+            base.attach(item.g);startY=item.g.position.y;change('lower');
+          }
+          return;
+        }
+        if(phase==='lower'){
+          if(item.g.parent===base){
+            item.g.position.y=mix(startY,slot.y,progress(t,0,0.8));
+            if(t>=0.8){cart.attach(item.g);stack.top=atHeight;}
+          }
+          holdItem(1-progress(t,0.8,1.12));
+          if(t>=1.12){
+            resetPose();handled++;
+            if(handled<loads.length)nextLoad();
+            else{
+              stops=[[aisleX,staff.group.position.z],[aisleX,cartStop.z-handleOffset],
+                [cartStop.x,cartStop.z-handleOffset]];
+              change('returnCart');
             }
-            return;
           }
-          const k=progress(t,0,1.0);
-          chair.position.set(mix(startX,(seatProgress-1.5)*0.68,k),0.085*Math.sin(k*Math.PI),mix(z,0.48,k));
-          chair.rotation.y=mix(seatProgress%2?Math.PI:0,0,k);
-          staff.group.position.set(chair.position.x-0.32,0,chair.position.z-0.28);
-          staff.group.rotation.y=0.55;staff.upper.rotation.x=0.33;
-          if(t>=1){seatProgress++;t=0;if(seatProgress===4){staff.upper.rotation.x=0;phase='returnCart';}}
           return;
         }
         if(phase==='returnCart'){
-          if(move(staff,cartStop.x,cartStop.z-0.87,1.6,dt)){phase='leave';t=0;}
+          if(follow(stops,dt)){staff.group.rotation.y=0;change('leave');}
           return;
         }
         if(phase==='leave'){
           const arrived=move(staff,cartStop.x,exitZ,1.55,dt);
-          cart.position.set(staff.group.position.x,0,staff.group.position.z+0.87);
-          if(arrived){cart.visible=false;staff.group.visible=false;phase='done';}
+          staff.group.rotation.y=0;
+          cart.position.set(cartStop.x,0,staff.group.position.z+handleOffset);
+          holdCart(!arrived);
+          if(arrived){base.remove(cart,staff.group);phase='done';}
         }
       }
     };
