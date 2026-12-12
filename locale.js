@@ -20,8 +20,8 @@ const pigeonLocale = (() => {
     feedingSubject: ['비둘기', 'Do not feed', 'ハトへの', '禁止投喂', '禁止餵食'],
     feedingBan: ['먹이주기 금지', 'pigeons', '餌やり禁止', '鸽子', '鴿子'],
     ecosystem: ['과도한 먹이주기는 도시생태계에 위해를 끼칠 수 있습니다', 'Overfeeding can harm the urban ecosystem.', '過度な餌やりは都市の生態系を損なうおそれがあります', '过度投喂可能损害城市生态系统', '過度餵食可能危害都市生態系'],
-    appealLead: ['비둘기 먹이 주기는', 'Feeding pigeons?', 'ハトへの餌やりは', '给鸽子喂食？', '餵鴿子嗎？'],
-    appealStop: ['이제 그만 !', 'Please stop!', 'もうやめて！', '请停手！', '請停手！'],
+    appealLead: ['비둘기 먹이 주기는', 'Please refrain from', 'ハトへの餌やりは', '请停止', '請停止'],
+    appealStop: ['이제 그만 !', 'feeding pigeons', 'ご遠慮ください', '投喂鸽子', '餵食鴿子'],
     residents: ['비둘기는 무리를 이뤄 주민에게 혐오감을 주고, 분변, 털 날림 등으로 주거환경이 나빠지고 있습니다.', 'Flocks of pigeons disturb residents. Droppings and feathers foul the neighbourhood.', '群れるハトに不快感を覚える住民がいます。ふんや羽が生活環境を悪化させています。', '成群的鸽子引起居民反感，粪便和四处飘落的羽毛影响了居住环境。', '成群的鴿子引起居民反感，排泄物和四處飄落的羽毛影響了居住環境。'],
     cooperate: ['비둘기가 스스로 먹이를 찾을 수 있도록 주민 여러분의 많은 협조 부탁드립니다.', 'Please help by letting pigeons find their own food.', 'ハトが自力で餌を探せるよう、皆様のご協力をお願いします。', '请居民配合，让鸽子自己觅食。', '敬請居民配合，讓鴿子自己覓食。'],
     requestLead: ['비둘기', 'Please', 'ハト', '请勿', '請勿'],
@@ -29,8 +29,8 @@ const pigeonLocale = (() => {
     requestBan: ['먹이를 주지마세요', 'do not feed pigeons', '餌を与えないでください', '给鸽子喂食', '餵食鴿子'],
     forage: ['비둘기가 스스로 먹이를 찾아 생태계의 당당한 일원이 될 수 있도록 도와주세요', 'Let pigeons forage for themselves and play their part in the ecosystem.', 'ハトが自力で餌を探し、生態系の一員として生きられるようご協力ください。', '请让鸽子自行觅食，成为生态系统中自立的一员。', '請讓鴿子自行覓食，成為生態系中自立的一員。'],
     park: ['공원 내', 'In this park', '公園内では', '公园内', '公園內'],
-    boardGames: ['장기·바둑 등', 'Janggi, Go and other games', 'チャンギ・囲碁などの', '韩国象棋、围棋等娱乐活动', '韓國象棋、圍棋等休閒活動'],
-    forbidden: ['오락행위 금지', 'are prohibited', '遊戯を禁止します', '一律禁止', '一律禁止'],
+    boardGames: ['장기·바둑 등', 'Janggi, Go and\nother games', 'チャンギ・囲碁などの', '韩国象棋、围棋等', '韓國象棋、圍棋等'],
+    forbidden: ['오락행위 금지', 'are prohibited', '遊戯を禁止します', '娱乐活动一律禁止', '遊憩活動一律禁止'],
   };
   const storageKey = 'pigeon.language';
   const select = document.getElementById('gameLanguage');

@@ -905,6 +905,23 @@ function outlined(ctx, txt, x, y, fill, stroke, w, maxWidth) {
   ctx.strokeStyle = stroke; ctx.lineWidth = w; ctx.strokeText(txt, x, y, maxWidth);
   ctx.fillStyle = fill; ctx.fillText(txt, x, y, maxWidth);
 }
+// Size the two coloured phrases as one heading between the pictograms or margins.
+function bannerHeading(ctx, y, width, gap, phrases) {
+  const runs = phrases.map(([key, size, color, stroke]) => {
+    const text = pigeonLocale.text(key);
+    ctx.font = 'bold ' + size + 'px ' + KFONT;
+    return { text, size, color, stroke, width: ctx.measureText(text).width };
+  });
+  const naturalWidth = runs[0].width + runs[1].width;
+  const scale = Math.min(1, (width - gap) / naturalWidth);
+  let x = (ctx.canvas.width - naturalWidth * scale - gap) / 2;
+  for (const run of runs) {
+    ctx.font = 'bold ' + run.size * scale + 'px ' + KFONT;
+    const runWidth = run.width * scale;
+    outlined(ctx, run.text, x + runWidth / 2, y, run.color, '#FFFFFF', run.stroke * scale, width);
+    x += runWidth + gap;
+  }
+}
 function bannerTexture(kind) {
   const Wd = 1024, Hd = 256;
   const [c, ctx] = makeCanvas(Wd, Hd);
@@ -916,9 +933,9 @@ function bannerTexture(kind) {
       drawNoPigeon(ctx, 112, 128, 92);
       drawNoPigeon(ctx, Wd - 112, 128, 92);
       ctx.textAlign = 'center';
-      ctx.font = 'bold 96px ' + KFONT;
-      outlined(ctx, pigeonLocale.text('feedingSubject'), 350, 96, '#111111', '#FFFFFF', 10, 254);
-      outlined(ctx, pigeonLocale.text('feedingBan'), 653, 96, '#D6231B', '#FFFFFF', 10, 325);
+      bannerHeading(ctx, 96, 590, 16, [
+        ['feedingSubject', 96, '#111111', 10], ['feedingBan', 96, '#D6231B', 10]
+      ]);
       ctx.fillStyle = '#1F3A8A'; ctx.fillRect(228, 168, 568, 62);
       ctx.font = 'bold 30px ' + KFONT;
       ctx.fillStyle = '#FFFFFF';
@@ -930,10 +947,9 @@ function bannerTexture(kind) {
       ctx.fillStyle = 'rgba(70,140,205,0.35)';
       for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.ellipse(60 + i * 30, 140 + i * 18, 320, 40, -0.35, 0, 7); ctx.fill(); }
       ctx.textAlign = 'center';
-      ctx.font = 'bold 82px ' + KFONT;
-      outlined(ctx, pigeonLocale.text('appealLead'), 315, 90, '#1F4FB0', '#FFFFFF', 12, 583);
-      ctx.font = 'bold 108px ' + KFONT;
-      outlined(ctx, pigeonLocale.text('appealStop'), 812, 90, '#D6231B', '#FFFFFF', 14, 366);
+      bannerHeading(ctx, 90, 976, 20, [
+        ['appealLead', 82, '#1F4FB0', 12], ['appealStop', 108, '#D6231B', 14]
+      ]);
       ctx.font = 'bold 28px ' + KFONT;
       ctx.fillStyle = '#1B1B1B';
       ctx.fillText(pigeonLocale.text('residents'), 512, 186, 980);

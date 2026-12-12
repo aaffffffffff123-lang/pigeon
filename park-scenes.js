@@ -274,9 +274,17 @@ function createParkScenes() {
       ctx.fillStyle='#f6f3e6';ctx.fillRect(0,0,768,448);
       ctx.fillStyle='#37574b';ctx.fillRect(0,0,768,25);
       ctx.textAlign='center';ctx.fillStyle='#262c28';
-      ctx.font='bold 80px sans-serif';ctx.fillText(pigeonLocale.text('park'),384,145,720);
-      ctx.font='bold 86px sans-serif';ctx.fillText(pigeonLocale.text('boardGames'),384,258,720);
-      ctx.fillStyle='#9c4034';ctx.fillText(pigeonLocale.text('forbidden'),384,371,720);
+      function line(text, baseline, size) {
+        ctx.font='bold '+size+'px sans-serif';
+        const width=ctx.measureText(text).width;
+        if(width>720)ctx.font='bold '+(size*720/width)+'px sans-serif';
+        ctx.fillText(text,384,baseline);
+      }
+      line(pigeonLocale.text('park'),145,80);
+      const games=pigeonLocale.text('boardGames').split('\n');
+      const size=games.length===1?86:64;
+      games.forEach((text,i)=>line(text,258+(i-(games.length-1)/2)*68,size));
+      ctx.fillStyle='#9c4034';line(pigeonLocale.text('forbidden'),371,86);
     });
     const sheet=new THREE.Mesh(new THREE.PlaneGeometry(0.86,0.50), new THREE.MeshBasicMaterial({map:texture}));
     sheet.position.set(0,1.30,0.040);post.add(sheet);sheet.visible=false;
