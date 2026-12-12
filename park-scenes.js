@@ -270,13 +270,14 @@ function createParkScenes() {
     const map=new THREE.Mesh(new THREE.PlaneGeometry(0.84,0.46),new THREE.MeshStandardMaterial({map:mapTexture, roughness:0.95}));
     map.position.set(0,1.30,0.036);post.add(map);
     const [c,ctx]=makeCanvas(768,448);
-    ctx.fillStyle='#f6f3e6';ctx.fillRect(0,0,768,448);
-    ctx.fillStyle='#37574b';ctx.fillRect(0,0,768,25);
-    ctx.textAlign='center';ctx.fillStyle='#262c28';
-    ctx.font='bold 80px sans-serif';ctx.fillText('공원 내',384,145);
-    ctx.font='bold 86px sans-serif';ctx.fillText('장기·바둑 등',384,258);
-    ctx.fillStyle='#9c4034';ctx.fillText('오락행위 금지',384,371);
-    const texture=new THREE.CanvasTexture(c);texture.encoding=THREE.sRGBEncoding;
+    const texture = signTexture(c, () => {
+      ctx.fillStyle='#f6f3e6';ctx.fillRect(0,0,768,448);
+      ctx.fillStyle='#37574b';ctx.fillRect(0,0,768,25);
+      ctx.textAlign='center';ctx.fillStyle='#262c28';
+      ctx.font='bold 80px sans-serif';ctx.fillText(pigeonLocale.text('park'),384,145,720);
+      ctx.font='bold 86px sans-serif';ctx.fillText(pigeonLocale.text('boardGames'),384,258,720);
+      ctx.fillStyle='#9c4034';ctx.fillText(pigeonLocale.text('forbidden'),384,371,720);
+    });
     const sheet=new THREE.Mesh(new THREE.PlaneGeometry(0.86,0.50), new THREE.MeshBasicMaterial({map:texture}));
     sheet.position.set(0,1.30,0.040);post.add(sheet);sheet.visible=false;
     return sheet;

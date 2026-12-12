@@ -4,20 +4,20 @@
 <meta charset="utf-8">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>비둘기 게임</title>
+<title data-label="title">비둘기 게임</title>
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
 <link rel="icon" href="./favicon-32.png" type="image/png" sizes="32x32">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ko_KR">
-<meta property="og:title" content="비둘기 게임">
+<meta property="og:title" data-copy="title" content="비둘기 게임">
 <meta property="og:url" content="https://aaffffffffff123-lang.github.io/pigeon/">
 <meta property="og:image" content="https://aaffffffffff123-lang.github.io/pigeon/pigeon-preview.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="도시 광장의 비둘기 한 마리">
+<meta property="og:image:alt" data-copy="previewAlt" content="도시 광장의 비둘기 한 마리">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="비둘기 게임">
+<meta name="twitter:title" data-copy="title" content="비둘기 게임">
 <meta name="twitter:image" content="https://aaffffffffff123-lang.github.io/pigeon/pigeon-preview.jpg">
 <style>
   :root{--civic:#2E5B45;--civic-d:#1D3B2C;--stamp:#B03A2E;--ink:#1E2A24;--paper:#FFFFFF;--line:#C7CFC9}
@@ -28,7 +28,7 @@
   #app{position:fixed;inset:0} canvas{display:block}
 
   #hud{position:fixed;top:calc(env(safe-area-inset-top) + 14px);left:14px;z-index:10}
-  #hungerBar{width:150px;height:7px;background:rgba(255,255,255,.55);border:1px solid rgba(0,0,0,.25);overflow:hidden}
+  #hungerBar{width:min(150px,34vw);height:7px;background:rgba(255,255,255,.55);border:1px solid rgba(0,0,0,.25);overflow:hidden}
   #hungerFill{height:100%;width:100%;background:#4F7A46;transition:width .18s linear,background .3s}
 
   #report{position:fixed;z-index:14;transform:translate(-50%,-100%);opacity:0;pointer-events:none;transition:opacity .15s}
@@ -62,7 +62,7 @@
   #noticeIn{padding:26px 28px 24px}
   #noticeIn h1{margin:0;font-size:32px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
   #noticeIn hr{border:0;border-top:1px solid var(--line);margin:18px 0 15px}
-  .keys{font-size:12.5px;line-height:1.85;color:#3C4A42}
+  .keys{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;font-size:12.5px;line-height:1.85;color:#3C4A42}
   .keys b{display:inline-block;min-width:60px;font-weight:700;color:var(--civic-d)}
   #startBtn{margin-top:20px;width:100%;padding:13px;background:var(--civic);color:#fff;border:0;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit}
 
@@ -77,18 +77,33 @@
   #againBtn{margin-top:0;width:100%;padding:12px;background:var(--civic);color:#fff;border:0;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit}
   #overText:not(:empty) + #againBtn{margin-top:16px}
 
+  #report:not(.show),#over:not(.show){visibility:hidden}
+  #flapBtn,#cooBtn{padding:0}
+  #languageDock{position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:calc(env(safe-area-inset-right) + 10px);z-index:32;max-width:56vw;
+    display:flex;align-items:center;gap:6px;background:var(--paper);color:var(--civic-d);padding:3px 7px;border:1px solid #9AA79F;line-height:1.25}
+  #languageDock span{font-size:12px;font-weight:700}
+  #gameLanguage{min-width:0;max-width:40vw;min-height:34px;background:var(--paper);color:var(--ink);border:0;font:600 13px system-ui,sans-serif;cursor:pointer}
+  #gameLanguage:focus-visible{outline:2px solid var(--civic)}
+  @media(max-height:360px){#title{overflow:auto;place-items:safe center;padding:48px 0 8px}#noticeIn{padding:15px 20px}#noticeIn hr{margin:8px 0}#startBtn{margin-top:10px}}
   #dev{position:fixed;right:8px;top:8px;z-index:40;background:rgba(255,255,255,.94);border:1px solid #9AA79F;padding:8px;display:none;font-size:11px;max-height:88vh;overflow:auto}
   #dev.show{display:block} #dev label{display:flex;align-items:center;gap:6px;margin:3px 0} #dev input{width:110px} #dev span{width:44px;text-align:right}
 </style>
 </head>
 <body>
 <div id="app"></div>
+<label id="languageDock" for="gameLanguage"><span data-label="language">언어</span>
+  <select id="gameLanguage">
+    <option value="auto">자동</option><option value="ko" lang="ko">한국어</option>
+    <option value="en" lang="en">English</option><option value="ja" lang="ja">日本語</option>
+    <option value="zh-Hans" lang="zh-Hans">简体中文</option><option value="zh-Hant" lang="zh-Hant">繁體中文</option>
+  </select>
+</label>
 <div id="hud"><div id="hungerBar"><div id="hungerFill"></div></div></div>
-<div id="report"><button id="reportBtn">신고하기</button><div id="reportStem"></div></div>
-<div id="controls">
+<div id="report"><button id="reportBtn" data-label="report">신고하기</button><div id="reportStem"></div></div>
+<div id="controls" inert>
   <div id="stickZone"></div>
   <div id="stick"><div id="knob"></div></div>
-  <div id="cooBtn">
+  <button id="cooBtn" type="button" data-tooltip="coo" aria-label="울기">
     <svg viewBox="0 0 30 24">
       <path d="M4 22 C4 15 6 12.5 9.5 12 L13.5 12 C15 14.5 14 19 12 22 Z" fill="#2E5B45"/>
       <circle cx="11.2" cy="9.4" r="5.4" fill="#2E5B45"/>
@@ -97,13 +112,13 @@
       <path d="M23.5 6.2 q3 4.2 0 8.4" stroke="#2E5B45" stroke-width="1.7" fill="none" stroke-linecap="round"/>
       <path d="M26.3 4 q4.6 6.4 0 12.8" stroke="#2E5B45" stroke-width="1.7" fill="none" stroke-linecap="round"/>
     </svg>
-  </div>
-  <div id="flapBtn">
+  </button>
+  <button id="flapBtn" type="button" data-tooltip="flap" aria-label="날갯짓">
     <svg viewBox="0 0 64 64" fill="#2E5B45">
       <path d="M32 9c-2.6 0-4.4 2.2-4.4 5v7.6C21 17.4 11.4 17.2 4 21.6c7.2.3 14.2 3.6 19.8 8.9v10.2c0 3.2 3.4 6.4 8.2 6.4s8.2-3.2 8.2-6.4V30.5C45.8 25.2 52.8 21.9 60 21.6c-7.4-4.4-17-4.2-23.6.0V14c0-2.8-1.8-5-4.4-5z"/>
       <path d="M32 47.1c-1.5 0-3.9 4.2-3.9 6.5 0 .9.6 1.4 1.4 1.4h5c.8 0 1.4-.5 1.4-1.4 0-2.3-2.4-6.5-3.9-6.5z"/>
     </svg>
-  </div>
+  </button>
 </div>
 <div id="dev"></div>
 
@@ -111,13 +126,13 @@
   <div id="notice">
     <div id="noticeBar"></div>
     <div id="noticeIn">
-      <h1>비둘기 게임</h1>
+      <h1 data-label="title">비둘기 게임</h1>
       <hr>
       <div class="keys">
-        <b>날기</b>스페이스 / 오른쪽 버튼<br>
-        <b>방향</b>WASD · 방향키 / 왼쪽 스틱
+        <b data-label="fly">날기</b><span data-label="flyKeys">스페이스 / 오른쪽 버튼</span>
+        <b data-label="steer">방향</b><span data-label="steerKeys">WASD · 방향키 / 왼쪽 스틱</span>
       </div>
-      <button id="startBtn">시작</button>
+      <button id="startBtn" data-label="start">시작</button>
     </div>
   </div>
 </div>
@@ -127,11 +142,12 @@
     <div class="bar"></div>
     <div id="overIn">
       <div id="overText"></div>
-      <button id="againBtn">다시</button>
+      <button id="againBtn" data-label="again">다시</button>
     </div>
   </div>
 </div>
 
+<script src="./locale.js"></script>
 <script>console.warn( 'Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation' );
 /**
  * @license
@@ -872,60 +888,73 @@ function drawNoPigeon(ctx, cx, cy, r) {
   ctx.restore();
 }
 const KFONT = '"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo","Nanum Gothic",sans-serif';
-function outlined(ctx, txt, x, y, fill, stroke, w) {
+function signTexture(canvas, paint) {
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.encoding = THREE.sRGBEncoding;
+  function redraw() {
+    paint();
+    texture.needsUpdate = true;
+  }
+  redraw();
+  window.addEventListener('pigeon-language', redraw);
+  texture.addEventListener('dispose', () => window.removeEventListener('pigeon-language', redraw));
+  return texture;
+}
+function outlined(ctx, txt, x, y, fill, stroke, w, maxWidth) {
   ctx.lineJoin = 'round';
-  ctx.strokeStyle = stroke; ctx.lineWidth = w; ctx.strokeText(txt, x, y);
-  ctx.fillStyle = fill; ctx.fillText(txt, x, y);
+  ctx.strokeStyle = stroke; ctx.lineWidth = w; ctx.strokeText(txt, x, y, maxWidth);
+  ctx.fillStyle = fill; ctx.fillText(txt, x, y, maxWidth);
 }
 function bannerTexture(kind) {
   const Wd = 1024, Hd = 256;
   const [c, ctx] = makeCanvas(Wd, Hd);
-  ctx.textBaseline = 'middle';
-  if (kind === 0) {
-    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, Wd, Hd);
-    ctx.strokeStyle = '#2C4DA0'; ctx.lineWidth = 8; ctx.strokeRect(4, 4, Wd - 8, Hd - 8);
-    drawNoPigeon(ctx, 112, 128, 92);
-    drawNoPigeon(ctx, Wd - 112, 128, 92);
-    ctx.textAlign = 'center';
-    ctx.font = 'bold 96px ' + KFONT;
-    outlined(ctx, '비둘기', 372, 96, '#111111', '#FFFFFF', 10);
-    outlined(ctx, '먹이주기 금지', 676, 96, '#D6231B', '#FFFFFF', 10);
-    ctx.fillStyle = '#1F3A8A'; ctx.fillRect(228, 168, 568, 62);
-    ctx.font = 'bold 30px ' + KFONT;
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillText('과도한 먹이주기는 도시생태계에 위해를 끼칠 수 있습니다', 512, 200);
-  } else if (kind === 1) {
-    const g = ctx.createLinearGradient(0, 0, Wd, 0);
-    g.addColorStop(0, '#DDEBF7'); g.addColorStop(0.5, '#FFFFFF'); g.addColorStop(1, '#D3E6F6');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, Wd, Hd);
-    ctx.fillStyle = 'rgba(70,140,205,0.35)';
-    for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.ellipse(60 + i * 30, 140 + i * 18, 320, 40, -0.35, 0, 7); ctx.fill(); }
-    ctx.textAlign = 'center';
-    ctx.font = 'bold 82px ' + KFONT;
-    outlined(ctx, '비둘기 먹이 주기는', 330, 90, '#1F4FB0', '#FFFFFF', 12);
-    ctx.font = 'bold 108px ' + KFONT;
-    outlined(ctx, '이제 그만 !', 790, 90, '#D6231B', '#FFFFFF', 14);
-    ctx.font = 'bold 28px ' + KFONT;
-    ctx.fillStyle = '#1B1B1B';
-    ctx.fillText('비둘기는 무리를 이뤄 주민에게 혐오감을 주고, 분변, 털 날림 등으로 주거환경이 나빠지고 있습니다.', 512, 186);
-    ctx.fillText('비둘기가 스스로 먹이를 찾을 수 있도록 주민 여러분의 많은 협조 부탁드립니다.', 512, 226);
-  } else {
-    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, Wd, Hd);
-    ctx.strokeStyle = '#BBBBBB'; ctx.lineWidth = 4; ctx.strokeRect(2, 2, Wd - 4, Hd - 4);
-    drawNoPigeon(ctx, Wd - 140, 128, 96);
-    ctx.textAlign = 'left';
-    ctx.font = 'bold 84px ' + KFONT;
-    outlined(ctx, '비둘기', 50, 74, '#111111', '#FFFFFF', 8);
-    ctx.font = 'bold 60px ' + KFONT;
-    outlined(ctx, '에게', 318, 84, '#111111', '#FFFFFF', 8);
-    ctx.font = 'bold 84px ' + KFONT;
-    outlined(ctx, '먹이를 주지마세요', 50, 158, '#D6231B', '#FFFFFF', 8);
-    ctx.font = 'bold 27px ' + KFONT;
-    ctx.fillStyle = '#222222';
-    ctx.fillText('비둘기가 스스로 먹이를 찾아 생태계의 당당한 일원이 될 수 있도록 도와주세요', 52, 222);
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.encoding = THREE.sRGBEncoding;
+  const t = signTexture(c, () => {
+    ctx.textBaseline = 'middle';
+    if (kind === 0) {
+      ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, Wd, Hd);
+      ctx.strokeStyle = '#2C4DA0'; ctx.lineWidth = 8; ctx.strokeRect(4, 4, Wd - 8, Hd - 8);
+      drawNoPigeon(ctx, 112, 128, 92);
+      drawNoPigeon(ctx, Wd - 112, 128, 92);
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 96px ' + KFONT;
+      outlined(ctx, pigeonLocale.text('feedingSubject'), 350, 96, '#111111', '#FFFFFF', 10, 254);
+      outlined(ctx, pigeonLocale.text('feedingBan'), 653, 96, '#D6231B', '#FFFFFF', 10, 325);
+      ctx.fillStyle = '#1F3A8A'; ctx.fillRect(228, 168, 568, 62);
+      ctx.font = 'bold 30px ' + KFONT;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillText(pigeonLocale.text('ecosystem'), 512, 200, 552);
+    } else if (kind === 1) {
+      const g = ctx.createLinearGradient(0, 0, Wd, 0);
+      g.addColorStop(0, '#DDEBF7'); g.addColorStop(0.5, '#FFFFFF'); g.addColorStop(1, '#D3E6F6');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, Wd, Hd);
+      ctx.fillStyle = 'rgba(70,140,205,0.35)';
+      for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.ellipse(60 + i * 30, 140 + i * 18, 320, 40, -0.35, 0, 7); ctx.fill(); }
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 82px ' + KFONT;
+      outlined(ctx, pigeonLocale.text('appealLead'), 315, 90, '#1F4FB0', '#FFFFFF', 12, 583);
+      ctx.font = 'bold 108px ' + KFONT;
+      outlined(ctx, pigeonLocale.text('appealStop'), 812, 90, '#D6231B', '#FFFFFF', 14, 366);
+      ctx.font = 'bold 28px ' + KFONT;
+      ctx.fillStyle = '#1B1B1B';
+      ctx.fillText(pigeonLocale.text('residents'), 512, 186, 980);
+      ctx.fillText(pigeonLocale.text('cooperate'), 512, 226, 980);
+    } else {
+      ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, Wd, Hd);
+      ctx.strokeStyle = '#BBBBBB'; ctx.lineWidth = 4; ctx.strokeRect(2, 2, Wd - 4, Hd - 4);
+      drawNoPigeon(ctx, Wd - 140, 128, 96);
+      ctx.textAlign = 'left';
+      ctx.font = 'bold 84px ' + KFONT;
+      outlined(ctx, pigeonLocale.text('requestLead'), 50, 74, '#111111', '#FFFFFF', 8, 265);
+      const particleX = 54 + Math.min(265, ctx.measureText(pigeonLocale.text('requestLead')).width);
+      ctx.font = 'bold 60px ' + KFONT;
+      outlined(ctx, pigeonLocale.text('requestParticle'), particleX, 84, '#111111', '#FFFFFF', 8, 205);
+      ctx.font = 'bold 84px ' + KFONT;
+      outlined(ctx, pigeonLocale.text('requestBan'), 50, 158, '#D6231B', '#FFFFFF', 8, 710);
+      ctx.font = 'bold 27px ' + KFONT;
+      ctx.fillStyle = '#222222';
+      ctx.fillText(pigeonLocale.text('forage'), 52, 222, 745);
+    }
+  });
   t.anisotropy = 8;
   return t;
 }
@@ -2271,6 +2300,10 @@ function onResize() {
 let stickActive = false, stickId = -1, stickOrigin = { x: 0, y: 0 }, flapTouchId = null;
 function bindInput() {
   addEventListener('keydown', e => {
+    if (e.target.closest?.('select, button, input')) {
+      if (e.target.id === 'gameLanguage' && e.key === 'Escape') e.target.blur();
+      if (e.target.id === 'gameLanguage' || e.target.matches('input') || e.code === 'Space' || e.code === 'Enter') return;
+    }
     if (e.repeat) return;
     keys[e.code] = true;
     if (e.code === 'Space') { e.preventDefault(); bird.flapHeld = true; doFlap(); }
@@ -2329,6 +2362,7 @@ function bindInput() {
   addEventListener('mouseup', () => { if (stickActive && stickId === -1) stickEnd(); });
 
   const fb = document.getElementById('flapBtn');
+  fb.addEventListener('click', e => { if (e.detail === 0) doFlap(); });
   fb.addEventListener('touchstart', e => {
     e.preventDefault();
     flapTouchId = e.changedTouches[0].identifier;
@@ -2347,6 +2381,7 @@ function bindInput() {
   addEventListener('mouseup', () => { bird.flapHeld = false; });
 
   const cb = document.getElementById('cooBtn');
+  cb.addEventListener('click', e => { if (e.detail === 0) coo(); });
   cb.addEventListener('touchstart', e => { e.preventDefault(); coo(); }, { passive: false });
   cb.addEventListener('mousedown', e => { e.preventDefault(); coo(); });
 
@@ -2361,6 +2396,7 @@ function bindInput() {
   });
   document.getElementById('startBtn').addEventListener('click', () => {
     document.getElementById('title').style.display = 'none';
+    document.getElementById('controls').inert = false;
     SFX.init();
     started = true;
   });
