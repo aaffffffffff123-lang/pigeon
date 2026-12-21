@@ -97,6 +97,11 @@ if (!window.CSS || !CSS.supports || !CSS.supports('touch-action', 'pan-x pan-y')
   @media(max-height:360px){#title{overflow:auto;place-items:safe center;padding:48px 0 8px}#noticeIn{padding:15px 20px}#noticeIn hr{margin:8px 0}#startBtn{margin-top:10px}}
   #dev{position:fixed;right:8px;top:8px;z-index:40;background:rgba(255,255,255,.94);border:1px solid #9AA79F;padding:8px;display:none;font-size:11px;max-height:88vh;overflow:auto}
   #dev.show{display:block} #dev label{display:flex;align-items:center;gap:6px;margin:3px 0} #dev input{width:110px} #dev span{width:44px;text-align:right}
+@supports not (inset: 0) {
+  #app, #controls, #title, #over {
+    top: 0; right: 0; bottom: 0; left: 0;
+  }
+}
 </style>
 </head>
 <body>
